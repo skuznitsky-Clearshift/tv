@@ -86,7 +86,7 @@ function sup(r) {
 function vch(r) {
   if (r.voucher_usd == null) return '';
   if (!r.voucher_usd) return `<div class="chips">${chip('אין שובר', 'bad')}</div>`;
-  return `<div class="chips"><span class="lbl">שובר:</span>${chip('$' + Number(r.voucher_usd).toLocaleString('en-US'), 'ok')}${r.voucher_note ? `<span class="lbl">${esc(r.voucher_note)}</span>` : ''}</div>`;
+  return `<div class="chips"><span class="lbl">שובר:</span>${chip('$' + Number(r.voucher_usd).toLocaleString('en-US'), 'ok')}${r.voucher_entered === false ? '<span class="lbl" style="color:#d70015;font-weight:800"> - לא הוזן</span>' : ''}${r.voucher_note ? `<span class="lbl">${esc(r.voucher_note)}</span>` : ''}</div>`;
 }
 const ctl = (r, col) => !ADMIN || !col ? '' : `<div class="ctl">${col === 'queue' ? '<button data-a="up" title="קדם">▲</button><button data-a="down" title="הורד">▼</button><button data-a="out" title="הוצא מהתור">⤓</button>' : '<button data-a="in" title="הכנס לתור">⤒ לתור</button>'}</div>`;
 const moved = r => { const o = OV[rid(r)]; return !!(o && (o.col || o.key != null)) };
