@@ -102,10 +102,13 @@ function card(cls, r, inner, col) {
 function render() {
   const { opened, work, queue, notq } = columns();
   const now = new Date();
-  const keys = new Set((S.stat.powerbi_clients || []).map(c => norm(c.name)));
+  // 03.12 (ספיר): הספירה רק לחודש הנוכחי — נתוני Power BI של חודש קודם לא נספרים בחודש החדש
+  const cur = (S.stat.month || (S.stat.powerbi_updated_at ? ym(new Date(S.stat.powerbi_updated_at)) : '')) === ym(now);
+  const PBC = cur ? (S.stat.powerbi_clients || []) : [];
+  const keys = new Set(PBC.map(c => norm(c.name)));
   // פס יעד (22.11): פעולות החודש מ-Power BI מול יעד 45 ויעד מתיחה 60, ופילוח לפי איש מכירות
   let n = keys.size; const T1 = S.stat.target || 45, T2 = S.stat.stretch || 60, pct = x => Math.min(x / T2, 1) * 100;
-  const by = {}; (S.stat.powerbi_clients || []).forEach(c => { const k = REP[c.salesperson] || c.salesperson || 'אחר'; by[k] = (by[k] || 0) + 1 });
+  const by = {}; PBC.forEach(c => { const k = REP[c.salesperson] || c.salesperson || 'אחר'; by[k] = (by[k] || 0) + 1 });
   const reps = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<span>${esc(k)} <b>${c}</b></span>`).join('');
   // תוספות לפס (22.11): מתויגים להחודש שעוד לא ב-Power BI — ירוק=נפתח, צהוב=בתור/בעבודה, אדום=לא בתור. לא כולל "לא נספר"
   const cm = ym(now), tg = r => !r.no_count && OV[rid(r)] && OV[rid(r)].m === cm;
