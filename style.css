@@ -95,3 +95,7 @@ body[data-mode=admin] #admin{display:block;margin:28px 2vw 80px;background:#fff;
 .pw{background:#fff;border:1px solid #9be3b4;border-radius:calc(.5vw*var(--k));padding:calc(.2vw*var(--k)) calc(.45vw*var(--k));min-width:0}
 .pwn{font-size:calc(.66vw*var(--k));font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pwt{font-size:calc(.55vw*var(--k));font-weight:600;color:#0a7a3d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg{position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:calc(1.25vw*var(--k));line-height:1;margin-inline-start:calc(.25vw*var(--k));flex:none}
+.hg b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.6em;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.hgw b{color:#ffd60a}
+.arow .hg{font-size:20px}
