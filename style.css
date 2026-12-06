@@ -19,7 +19,7 @@ h2{font-size:calc(1.4vw*var(--k));font-weight:800;color:var(--c)}
 .card{position:relative;background:#fff;border-radius:calc(.9vw*var(--k));padding:calc(.8vw*var(--k)) calc(.9vw*var(--k));margin-bottom:calc(.6vw*var(--k));box-shadow:0 1px 2px rgba(0,0,0,.05);border-right:calc(.3vw*var(--k)) solid;transition:box-shadow .3s}
 .g{border-color:#1f9d55}.b{border-color:#0284c7}
 .act{background:#f3fbf6;border-color:#8fd3a8}.det{position:relative}.fade{opacity:.45}.bd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(1.25vw*var(--k));font-weight:800;color:#0a7a3d;line-height:1.15;text-shadow:0 0 6px #f3fbf6,0 0 6px #f3fbf6,0 0 10px #f3fbf6}
-.ag{background:#111;color:#fff;border-color:#000;text-align:center}.agt{font-size:calc(1.55vw*var(--k));font-weight:800;letter-spacing:.06em;line-height:1.2}.agn{font-size:calc(.78vw*var(--k));color:#d1d1d6;margin-top:calc(.2vw*var(--k))}.agm{font-size:calc(.72vw*var(--k));color:#a1a1a6;margin-top:calc(.2vw*var(--k))}.agnum{position:absolute;top:calc(.5vw*var(--k));right:calc(.5vw*var(--k));width:calc(1.7vw*var(--k));height:calc(1.7vw*var(--k));font-size:calc(.85vw*var(--k));background:#fff;color:#111}.q{border-color:#167398}.m{border-color:#d70015}
+.ag{background:#111;color:#fff;border-color:#000;text-align:center}.agt{font-size:calc(1.55vw*var(--k));font-weight:800;letter-spacing:.06em;line-height:1.2}.agn{font-size:calc(.78vw*var(--k));color:#d1d1d6;margin-top:calc(.2vw*var(--k))}.agm{font-size:calc(.72vw*var(--k));color:#a1a1a6;margin-top:calc(.2vw*var(--k))}.agnum{position:absolute;top:calc(.5vw*var(--k));right:calc(.5vw*var(--k));width:calc(1.7vw*var(--k));height:calc(1.7vw*var(--k));font-size:calc(.85vw*var(--k));background:#fff;color:#111}.ag.as{background:#0b2a4a;border-color:#061a30}.q{border-color:#167398}.m{border-color:#d70015}
 .card.glow{box-shadow:0 0 0 calc(.15vw*var(--k)) #f5a623,0 0 calc(1.2vw*var(--k)) rgba(245,166,35,.75);animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 calc(.15vw*var(--k)) #f5a623,0 0 calc(.4vw*var(--k)) rgba(245,166,35,.35)}}
 .mgr{display:inline-block;font-size:calc(.7vw*var(--k));font-weight:800;color:#8a5a00;background:#fff4d6;border-radius:999px;padding:0 calc(.5vw*var(--k));margin-bottom:calc(.3vw*var(--k))}
@@ -84,3 +84,14 @@ body[data-mode=admin] #admin{display:block;margin:28px 2vw 80px;background:#fff;
 .gx.xr{background:#ff9500;opacity:1}
 .gleg em.xo{color:#0f4d66;background:#e1f0f6}
 .gleg em.xr{color:#a35a00;background:#ffecd6}
+
+/* 06.12 (ספיר): קוביה אחת ל"ממתינים לעדכון ב-Power BI" — ישויות קטנות, 2 בשורה */
+.pb{background:#e9fff1;border-color:#00c853;box-shadow:0 0 0 calc(.1vw*var(--k)) #00c853 inset}
+.pbh{display:flex;align-items:center;gap:calc(.5vw*var(--k))}
+.pbv{font-size:calc(2.1vw*var(--k));font-weight:800;color:#00b84a;line-height:1}
+.pbh b{display:block;font-size:calc(.9vw*var(--k));font-weight:800;color:#0a7a3d;line-height:1.2}
+.pbh small{display:block;font-size:calc(.6vw*var(--k));color:#6e6e73}
+.pbg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(.3vw*var(--k));margin-top:calc(.45vw*var(--k))}
+.pw{background:#fff;border:1px solid #9be3b4;border-radius:calc(.5vw*var(--k));padding:calc(.2vw*var(--k)) calc(.45vw*var(--k));min-width:0}
+.pwn{font-size:calc(.66vw*var(--k));font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pwt{font-size:calc(.55vw*var(--k));font-weight:600;color:#0a7a3d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
