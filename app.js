@@ -86,10 +86,11 @@ function sup(r) {
   const c = r.suppliers.map(s => chip(s.name, s.opened ? 'ok' : 'bad')).join('') || chip('לא הוקמו ' + lab, 'bad');
   return `<div class="chips"><span class="lbl">${lab}:</span>${c}</div>`;
 }
+const hg = r => { if (r.voucher_funded || !r.voucher_usd || !r.voucher_created_at) return ''; const d = Math.max(0, Math.ceil((new Date(r.voucher_created_at).getTime() + 7 * 864e5 - Date.now()) / 864e5)); return `<span class="hg${d <= 2 ? ' hgw' : ''}" title="ימים שנשארו למימון השובר">⏳<b>${d}</b></span>`; };
 function vch(r) {
   if (r.voucher_usd == null) return '';
   if (!r.voucher_usd) return `<div class="chips">${chip('אין שובר', 'bad')}</div>`;
-  return `<div class="chips"><span class="lbl">שובר:</span>${chip('$' + Number(r.voucher_usd).toLocaleString('en-US'), 'ok')}${r.voucher_entered === false ? '<span class="lbl" style="color:#d70015;font-weight:800"> - לא הוזן</span>' : ''}${r.voucher_note ? `<span class="lbl">${esc(r.voucher_note)}</span>` : ''}</div>`;
+  return `<div class="chips"><span class="lbl">שובר:</span>${chip('$' + Number(r.voucher_usd).toLocaleString('en-US'), 'ok')}${hg(r)}${r.voucher_entered === false ? '<span class="lbl" style="color:#d70015;font-weight:800"> - לא הוזן</span>' : ''}${r.voucher_note ? `<span class="lbl">${esc(r.voucher_note)}</span>` : ''}</div>`;
 }
 const ctl = (r, col) => !ADMIN || !col ? '' : `<div class="ctl">${col === 'queue' ? '<button data-a="up" title="קדם">▲</button><button data-a="down" title="הורד">▼</button><button data-a="out" title="הוצא מהתור">⤓</button>' : '<button data-a="in" title="הכנס לתור">⤒ לתור</button>'}</div>`;
 const moved = r => { const o = OV[rid(r)]; return !!(o && (o.col || o.key != null)) };
