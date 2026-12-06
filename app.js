@@ -103,7 +103,9 @@ const mgr = r => moved(r) ? `<div class="mgr">התערבות מנהל${ADMIN ? '
 function card(cls, r, inner, col) {
   return `<div class="card ${cls}${moved(r) ? ' glow' : ''}" data-id="${esc(rid(r))}" data-col="${col || ''}">${mgr(r)}${mtag(r)}${inner}${ctl(r, col)}${mctl(r)}</div>`;
 }
+function vol() { const t = +S.stat.volume_target, c = +S.stat.volume_current; let e = document.getElementById('vol'); if (!t || !c) { if (e) e.remove(); return } if (!e) { e = document.createElement('div'); e.id = 'vol'; document.body.appendChild(e) } const f = x => Math.round(x).toLocaleString('en-US'); e.innerHTML = `<div class="vt"><span>יעד ווליום</span><em>${Math.floor(c / t * 100)}%</em></div><div class="vn">$${f(c)}</div><div class="vs">מתוך $${f(t)}</div><div class="vtr"><i style="width:${Math.min(c / t, 1) * 100}%"></i></div>`; const g = document.getElementById('grid'), a = g && g.children[1], b = g && g.children[2]; if (a && b) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), l = Math.min(ra.left, rb.left), r = Math.max(ra.right, rb.right); if (r - l > 100) { e.style.left = l + 'px'; e.style.width = (r - l) + 'px'; e.style.transform = 'none' } } }
 function render() {
+  setTimeout(() => { try { vol() } catch (e) {} }, 0);
   const { opened, work, queue, notq } = columns();
   const now = new Date();
   // 03.12 (ספיר): הספירה רק לחודש הנוכחי — נתוני Power BI של חודש קודם לא נספרים בחודש החדש
