@@ -86,7 +86,7 @@ function sup(r) {
   const c = r.suppliers.map(s => chip(s.name, s.opened ? 'ok' : 'bad')).join('') || chip('לא הוקמו ' + lab, 'bad');
   return `<div class="chips"><span class="lbl">${lab}:</span>${c}</div>`;
 }
-const hg = r => { if (r.voucher_funded || !r.voucher_usd || !r.voucher_created_at) return ''; const d = Math.max(0, Math.ceil((new Date(r.voucher_created_at).getTime() + 7 * 864e5 - Date.now()) / 864e5)); return `<span class="hg${d <= 2 ? ' hgw' : ''}" title="ימים שנשארו למימון השובר">⏳<b>${d}</b></span>`; };
+const hg = r => { if (r.voucher_funded || !r.voucher_usd || r.voucher_entered !== true || !r.voucher_created_at) return ''; const d = Math.max(0, Math.ceil((new Date(r.voucher_created_at).getTime() + 7 * 864e5 - Date.now()) / 864e5)); return `<span class="hg${d <= 2 ? ' hgw' : ''}" title="ימים שנשארו למימון השובר">⏳<b>${d}</b></span>`; };
 function vch(r) {
   if (r.voucher_usd == null) return '';
   if (!r.voucher_usd) return `<div class="chips">${chip('אין שובר', 'bad')}</div>`;
