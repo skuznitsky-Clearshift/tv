@@ -47,13 +47,16 @@ const rep = r => REP[r.salesperson] || r.salesperson || '';
 const rid = r => r.dynamics_onboarding_id || r.id || r.company_name;
 const norm = s => String(s || '').replace(/[\s."'״׳,\-]|\(.*?\)/g, '').replace(/בעמ|ער|ltd|llc|inc/gi, '').toLowerCase();
 
+const isAs = r => !r.agora && (r.asaf || /^asaf kirschenbaum$/i.test(String(r.salesperson || '').trim()));
+// 06.12 (ספיר): ממתין לעדכון ב-Power BI = הכסף יצא או שובר עם מימון, בלי פעולה פתוחה
+const pbw = r => !r.pending_action && (r.action === 'out' || !!r.voucher_funded);
 let S = { rows: [], stat: {} }, OV = {}, OVsha = null;
 
 // כללי התצוגה (22.11): יוצא רק מי שב-Power BI · פעולה/שובר = תג ירוק · "לא נספר" 24 שעות · AGORA חלון שחור ונעלם אחרי שנפתח
 function visible() {
   const pbi = new Set((S.stat.powerbi_clients || []).map(c => norm(c.name)));
   return S.rows.filter(r => !pbi.has(norm(r.company_name))).map(r => r.status === 'transacted' ? { ...r, status: 'opened', action: r.action || 'out' } : r)
-    .filter(r => !(r.agora && r.status === 'opened'))
+    .filter(r => !((r.agora || isAs(r)) && r.status === 'opened'))
     .filter(r => !(r.no_count && r.status === 'opened' && r.deposit_sent_at && Date.now() - IL(r.deposit_sent_at) > 864e5));
 }
 function columns() {
@@ -123,16 +126,20 @@ function render() {
   const badge = r => r.pending_action === 'awaiting_funds' ? 'יש פעולה מחכה לכסף' : r.pending_action === 'funded_waiting' ? 'יש פעולה, ויש מימון מחכה לצאת' : r.action === 'out' ? (r.voucher_funded ? 'יש פעולה ושובר, כסף יצא' : 'יש פעולה, כסף יצא') : r.action === 'funded' && r.voucher_funded ? 'יש פעולה ושובר עם מימון' : r.voucher_funded ? 'יש שובר עם מימון' : '';
   const nodep = r => r.deposit_sent_at ? '' : '<div class="meta" style="color:#d70015;font-weight:800">⚠ לא נשלחו הוראות הפקדה</div>';
   const det = r => { const t = r.deposit_sent_at || r.opened_at, d = `<div class="meta">${rep(r)} · נפתח ${heday(IL(t))} · ${hm(IL(t))} · ${esc(r.opening_rep || '')} · חשבון ${esc(r.account_number || '')}</div>${nodep(r)}${sup(r)}${vch(r)}`, b = badge(r); return b ? `<div class="det"><div class="fade">${d}</div><span class="bd"${r.pending_action ? ' style="color:#d70015"' : ''}>${esc(b)}</span></div>` : d };
-  const op = opened.map(r => card('g' + (badge(r) ? ' act' : ''), r, `${nc(r)}<div class="nm">✓ ${esc(r.company_name)}</div>${det(r)}`));
+  const pwait = ADMIN ? [] : opened.filter(pbw), prest = ADMIN ? opened : opened.filter(r => !pbw(r));
+  const pmini = r => `<div class="pw"><div class="pwn">${esc(r.company_name)}</div><div class="pwt">${rep(r)} · ${r.action === 'out' ? (r.voucher_funded ? 'כסף יצא + שובר' : 'כסף יצא') : r.action === 'funded' ? 'פעולה ושובר ממומנים' : 'שובר ממומן'}</div></div>`;
+  const pcube = `<div class="card g pb"><div class="pbh"><span class="pbv">✓</span><div><b>ממתינים לעדכון ב-Power BI</b><small>${pwait.length} חשבונות · כסף יצא / שובר עם מימון</small></div></div><div class="pbg">${pwait.map(pmini).join('')}</div></div>`;
+  const op = (pwait.length ? [pcube] : []).concat(prest.map(r => card('g' + (badge(r) ? ' act' : ''), r, `${nc(r)}<div class="nm">✓ ${esc(r.company_name)}</div>${det(r)}`)));
   const agc = (r, extra, col) => card('ag', r, `<div class="agt">💀 AGORA</div><div class="agn">${esc(r.company_name)}</div>${extra}`, col);
-  const wk = work.map(r => r.agora ? agc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : card('b', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)} · בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`));
-  const qu = queue.map((r, i) => r.agora ? agc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : card('q', r, `<div class="row"><span class="num">${i + 1}</span><div><div class="nm">${esc(r.company_name)}${r.pinned ? ' 📌' : ''}</div><div class="meta">${rep(r)}${r.submitted_date ? ' · הוגש ' + dm(IL(r.submitted_date)) : ''}${r.compliance_date ? ' · אושר בציות ' + dm(IL(r.compliance_date)) : ''}</div>${r.status !== 'queue' ? `<div class="chips">${(r.missing || []).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('')}</div>` : ''}</div></div>`, 'queue'));
+  const asc = (r, extra, col) => card('ag as', r, '<div class="agt">לקוח של אסף</div><div class="agn">' + esc(r.company_name) + '</div>' + extra, col);
+  const wk = work.map(r => isAs(r) ? asc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : r.agora ? agc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : card('b', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)} · בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`));
+  const qu = queue.map((r, i) => isAs(r) ? asc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : r.agora ? agc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : card('q', r, `<div class="row"><span class="num">${i + 1}</span><div><div class="nm">${esc(r.company_name)}${r.pinned ? ' 📌' : ''}</div><div class="meta">${rep(r)}${r.submitted_date ? ' · הוגש ' + dm(IL(r.submitted_date)) : ''}${r.compliance_date ? ' · אושר בציות ' + dm(IL(r.compliance_date)) : ''}</div>${r.status !== 'queue' ? `<div class="chips">${(r.missing || []).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('')}</div>` : ''}</div></div>`, 'queue'));
   const mis = r => (r.missing && r.missing.length ? r.missing : [{ waiting_sumsub: 'SUMSUB', waiting_docs: 'זוהוסיין' }[r.status] || 'ציות']).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('');
-  const nq = notq.map(r => card('m', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)}</div><div class="chips">${mis(r)}</div><div class="why">${esc(r.wait_reason || '')}</div>`, 'notq'));
+  const nq = notq.map(r => isAs(r) ? asc(r, `<div class="chips" style="justify-content:center">${mis(r)}</div>`, 'notq') : card('m', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)}</div><div class="chips">${mis(r)}</div><div class="why">${esc(r.wait_reason || '')}</div>`, 'notq'));
   const L = [op, wk, qu, nq], sub = L.map(x => Math.max(1, Math.ceil(x.length / 4)));   // עד 4 בתת-עמודה (19.11)
   $('grid').style.gridTemplateColumns = L.map((x, i) => x.length ? sub[i] + 'fr' : '.6fr').join(' ');
-  const col = (t, s, c, cards, n) => `<section><div class="head" style="--c:${c}"><h2>${t}</h2><span class="cnt">${cards.length}</span></div><p class="sub">${s}</p><div class="cards" style="grid-template-columns:repeat(${n},minmax(0,1fr));grid-template-rows:repeat(${Math.min(Math.max(cards.length, 1), 4)},auto)">${cards.join('') || '<div class="empty">אין כרגע</div>'}</div></section>`;
-  $('grid').innerHTML = col('נפתחו', 'החשבון הוקם — עד שמופיעים ב-Power BI', '#1f9d55', op, sub[0]) + col('בעבודה', 'בפתיחה אצל צוות האונבורדינג', '#0284c7', wk, sub[1]) + col('בתור', 'Data Received + אושר בציות + חתומים, לפי סדר', '#167398', qu, sub[2]) + col('עוד לא בתור', 'מה חסר כדי להיכנס לתור · צהוב = כמעט', '#d70015', nq, sub[3]);
+  const col = (t, s, c, cards, n, cnt) => `<section><div class="head" style="--c:${c}"><h2>${t}</h2><span class="cnt">${cnt == null ? cards.length : cnt}</span></div><p class="sub">${s}</p><div class="cards" style="grid-template-columns:repeat(${n},minmax(0,1fr));grid-template-rows:repeat(${Math.min(Math.max(cards.length, 1), 4)},auto)">${cards.join('') || '<div class="empty">אין כרגע</div>'}</div></section>`;
+  $('grid').innerHTML = col('נפתחו', 'החשבון הוקם — עד שמופיעים ב-Power BI', '#1f9d55', op, sub[0], opened.length) + col('בעבודה', 'בפתיחה אצל צוות האונבורדינג', '#0284c7', wk, sub[1]) + col('בתור', 'Data Received + אושר בציות + חתומים, לפי סדר', '#167398', qu, sub[2]) + col('עוד לא בתור', 'מה חסר כדי להיכנס לתור · צהוב = כמעט', '#d70015', nq, sub[3]);
   if (false) {
     const rows = notq.map(r => `<div class="arow" data-id="${esc(rid(r))}"><div><b>${esc(r.company_name)}</b> · ${rep(r)}<div class="chips">${mis(r)}</div></div><button class="go sm" data-ins="1">⤒ הכנס לתור</button></div>`).join('');
     $('admin').innerHTML = `<h3>לא בתור — להכניס לתור (${notq.length})</h3><p class="sub">נכנס לסוף התור, ואז אפשר להזיז אותו עם ▲▼. מסומן "התערבות מנהל".</p>${rows || '<div class="empty">כל החשבונות כבר בתור</div>'}`;
