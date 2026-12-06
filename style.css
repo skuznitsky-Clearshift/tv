@@ -99,3 +99,11 @@ body[data-mode=admin] #admin{display:block;margin:28px 2vw 80px;background:#fff;
 .hg b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.6em;font-weight:900;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
 .hgw b{color:#ffd60a}
 .arow .hg{font-size:20px}
+.hg{font-size:calc(1.7vw*var(--k))}.hg b{font-size:.5em;color:#1d1d1f;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}.hgw b{color:#d70015}
+#vol{position:fixed;left:50%;bottom:calc(1.2vw*var(--k));transform:translateX(-50%);width:26vw;background:#fff;border-radius:calc(.9vw*var(--k));padding:calc(.6vw*var(--k)) calc(1vw*var(--k)) calc(.8vw*var(--k));box-shadow:0 2px 14px rgba(0,0,0,.16);z-index:5;direction:rtl;text-align:center;box-sizing:border-box}
+.vt{display:flex;align-items:center;justify-content:center;gap:calc(.6vw*var(--k));font-size:calc(1.05vw*var(--k));color:#3a3a3c;font-weight:800}
+.vt em{font-style:normal;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:0 calc(.6vw*var(--k))}
+.vn{font-size:calc(1.9vw*var(--k));font-weight:800;color:var(--acc);line-height:1.15;direction:ltr}
+.vs{font-size:calc(.8vw*var(--k));color:#6e6e73;font-weight:600}
+.vtr{height:calc(.8vw*var(--k));background:#e5e5ea;border-radius:999px;margin-top:calc(.4vw*var(--k));overflow:hidden}
+.vtr i{display:block;height:100%;background:linear-gradient(270deg,#167398,#1f9d55);border-radius:999px}
