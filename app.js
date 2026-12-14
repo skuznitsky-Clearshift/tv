@@ -36,6 +36,7 @@ async function fetchFile(name) {
 
 /* ---------- סדר התור ---------- */
 const IL = ts => new Date(ts && ts.length === 10 ? ts + 'T12:00:00+02:00' : ts);
+const SG = ts => new Date(IL(ts).getTime() + 6 * 3600e3); // נחתם בזוהו סיין: אחרי 18:00 בשעון ישראל נחשב ליום למחרת
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const tz = { timeZone: 'Asia/Jerusalem' };
@@ -136,7 +137,7 @@ function render() {
   const agc = (r, extra, col) => card('ag', r, `<div class="agt">💀 AGORA</div><div class="agn">${esc(r.company_name)}</div>${extra}`, col);
   const asc = (r, extra, col) => card('ag as', r, '<div class="agt">לקוח של אסף</div><div class="agn">' + esc(r.company_name) + '</div>' + extra, col);
   const wk = work.map(r => isAs(r) ? asc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : r.agora ? agc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : card('b', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)} · בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`));
-  const qu = queue.map((r, i) => isAs(r) ? asc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : r.agora ? agc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : card('q', r, `<div class="row"><span class="num">${i + 1}</span><div><div class="nm">${esc(r.company_name)}${r.pinned ? ' 📌' : ''}</div><div class="meta">${rep(r)}${r.submitted_date ? ' · הוגש ' + dm(IL(r.submitted_date)) : ''}${r.compliance_date ? ' · אושר בציות ' + dm(IL(r.compliance_date)) : ''}</div>${r.status !== 'queue' ? `<div class="chips">${(r.missing || []).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('')}</div>` : ''}</div></div>`, 'queue'));
+  const qu = queue.map((r, i) => isAs(r) ? asc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : r.agora ? agc(r, `<span class="num agnum">${i + 1}</span>`, 'queue') : card('q', r, `<div class="row"><span class="num">${i + 1}</span><div><div class="nm">${esc(r.company_name)}${r.pinned ? ' 📌' : ''}</div><div class="meta">${rep(r)}${r.signed_at ? ' · נחתם ' + dm(SG(r.signed_at)) : ''}${r.submitted_date ? ' · הוגש ' + dm(IL(r.submitted_date)) : ''}${r.compliance_date ? ' · אושר בציות ' + dm(IL(r.compliance_date)) : ''}</div>${r.status !== 'queue' ? `<div class="chips">${(r.missing || []).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('')}</div>` : ''}</div></div>`, 'queue'));
   const mis = r => (r.missing && r.missing.length ? r.missing : [{ waiting_sumsub: 'SUMSUB', waiting_docs: 'זוהוסיין' }[r.status] || 'ציות']).map(x => chip(x, x.includes(':') ? 'warn' : 'bad')).join('');
   const nq = notq.map(r => isAs(r) ? asc(r, `<div class="chips" style="justify-content:center">${mis(r)}</div>`, 'notq') : card('m', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)}</div><div class="chips">${mis(r)}</div><div class="why">${esc(r.wait_reason || '')}</div>`, 'notq'));
   const L = [op, wk, qu, nq], sub = L.map(x => Math.max(1, Math.ceil(x.length / 4)));   // עד 4 בתת-עמודה (19.11)
