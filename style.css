@@ -105,5 +105,7 @@ body[data-mode=admin] #admin{display:block;margin:28px 2vw 80px;background:#fff;
 .vt em{font-style:normal;font-weight:800;color:#fff;background:var(--acc);border-radius:999px;padding:0 calc(.6vw*var(--k))}
 .vn{font-size:calc(1.9vw*var(--k));font-weight:800;color:var(--acc);line-height:1.15;direction:ltr}
 .vs{font-size:calc(.8vw*var(--k));color:#6e6e73;font-weight:600}
+.vrem{font-size:calc(.95vw*var(--k));color:#3a3a3c;font-weight:700;margin-top:calc(.15vw*var(--k))}
+.vrem b{color:var(--acc);font-weight:800}
 .vtr{height:calc(.8vw*var(--k));background:#e5e5ea;border-radius:999px;margin-top:calc(.4vw*var(--k));overflow:hidden}
 .vtr i{display:block;height:100%;background:linear-gradient(270deg,#167398,#1f9d55);border-radius:999px}
