@@ -7,13 +7,15 @@
   const stat = () => { try { return S.stat || {} } catch (e) { return {} } };
   let box = null, raf = 0, mute = store.get('party_mute') === '1';
 
+  // היעד הגבוה ביותר שנעבר: יעד רגיל (volume_goal_at) או יעד בונוס (volume_bonus_at). לכל אחד חגיגה של שעה, פעם אחת בחודש
+  const goal = () => { const s = stat(), t = +s.volume_target, b = +s.volume_bonus, c = +s.volume_current; return b > t && c >= b ? { t: b, at: s.volume_bonus_at, id: 'b', bonus: true } : { t, at: s.volume_goal_at, id: 'g', bonus: false } };
   function active() {
-    const s = stat(), t = +s.volume_target, c = +s.volume_current;
-    if (!t || !c) return false;
+    const s = stat(), c = +s.volume_current, g = goal();
+    if (!g.t || !c) return false;
     if (DEMO && Date.now() - T0 < 180e3) return true;
-    if (c < t) return false;
-    let at = s.volume_goal_at && new Date(s.volume_goal_at).getTime();
-    if (!at) { const k = 'party_at_' + (s.month || new Date().toISOString().slice(0, 7)); at = +store.get(k); if (!at) { at = Date.now(); store.set(k, at) } }
+    if (c < g.t) return false;
+    let at = g.at && new Date(g.at).getTime();
+    if (!at) { const k = 'party_' + g.id + '_' + (s.month || new Date().toISOString().slice(0, 7)); at = +store.get(k); if (!at) { at = Date.now(); store.set(k, at) } }
     return Date.now() - at < HOUR;
   }
 
@@ -141,8 +143,8 @@
   }
   function stop() { stopStage && stopStage(); box.remove(); box = null; clearInterval(tick); if (ac) { ac.close(); ac = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake) }
   function text() {
-    const s = stat(), c = +s.volume_current, t = +s.volume_target, q = k => box.querySelector('.pv ' + k), f = x => '$' + Math.round(x).toLocaleString('en-US');
-    const T = [c >= t ? '🎉 עברנו את יעד הווליום! 🎉' : '🎉 תצוגה מקדימה 🎉', f(c), `${(c / t * 100).toFixed(1)}% מהיעד · ${f(t)}`]; ['.h', '.n', '.s'].forEach((k, i) => { if (q(k).textContent !== T[i]) q(k).textContent = T[i] });
+    const s = stat(), g = goal(), c = +s.volume_current, t = g.t, q = k => box.querySelector('.pv ' + k), f = x => '$' + Math.round(x).toLocaleString('en-US');
+    const T = [c < t ? '🎉 תצוגה מקדימה 🎉' : g.bonus ? '⭐ עברנו את יעד הבונוס! ⭐' : '🎉 עברנו את יעד הווליום! 🎉', f(c), !g.bonus && c >= t && +s.volume_bonus > t ? `היעד הבא: יעד בונוס ${f(+s.volume_bonus)}` : `${(c / t * 100).toFixed(1)}% מהיעד · ${f(t)}`]; ['.h', '.n', '.s'].forEach((k, i) => { if (q(k).textContent !== T[i]) q(k).textContent = T[i] });
   }
   const check = () => { const on = active(); if (on && !box) start(); if (!on && box) stop(); if (box) text() };
   setInterval(check, 3000); window.__party = { synth, check, BEAT };
