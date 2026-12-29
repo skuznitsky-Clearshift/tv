@@ -1,22 +1,24 @@
-/* חגיגת יעד הווליום (29.12, ספיר): כשהווליום עובר את היעד — שעה של זיקוקים, קופים רקדני בטן, שטרות, פעמונים וטראנס.
-   התחלה: stat.volume_goal_at (הסקיל כותב) ואם אין — הרגע שבו המסך ראה לראשונה שהיעד נעבר (נשמר במכשיר, פעם אחת בחודש).
-   תצוגה מקדימה: להוסיף ?party לכתובת (3 דקות). */
+/* חגיגת יעד הווליום (29.12, ספיר): כשהווליום עובר את היעד (ושוב ביעד הבונוס) — 10 דקות של זיקוקים, קופים רקדני בטן, שטרות, פעמונים וטראנס.
+   stat.volume_goal_at / volume_bonus_at (הסקיל כותב) = מתי היעד נעבר. פעם אחת בחודש לכל יעד ולכל מסך.
+   תצוגה מקדימה: להוסיף ?party=1 לכתובת (3 דקות). */
 (() => {
-  const HOUR = 3600e3, T0 = Date.now(), DEMO = /[?&]party\b/.test(location.search), BPM = 138, BEAT = 60 / BPM;
+  const LEN = 600e3, STALE = 1800e3, T0 = Date.now(), DEMO = /[?&]party\b/.test(location.search), BPM = 138, BEAT = 60 / BPM;
   const store = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} } };
   const stat = () => { try { return S.stat || {} } catch (e) { return {} } };
+  const seen = {};
   let box = null, raf = 0, mute = store.get('party_mute') === '1';
 
-  // היעד הגבוה ביותר שנעבר: יעד רגיל (volume_goal_at) או יעד בונוס (volume_bonus_at). לכל אחד חגיגה של שעה, פעם אחת בחודש
+  // היעד הגבוה ביותר שנעבר: יעד רגיל (volume_goal_at) או יעד בונוס (volume_bonus_at). לכל אחד חגיגה של 10 דקות, פעם אחת בחודש
   const goal = () => { const s = stat(), t = +s.volume_target, b = +s.volume_bonus, c = +s.volume_current; return b > t && c >= b ? { t: b, at: s.volume_bonus_at, id: 'b', bonus: true } : { t, at: s.volume_goal_at, id: 'g', bonus: false } };
   function active() {
     const s = stat(), c = +s.volume_current, g = goal();
     if (!g.t || !c) return false;
     if (DEMO && Date.now() - T0 < 180e3) return true;
     if (c < g.t) return false;
-    let at = g.at && new Date(g.at).getTime();
-    if (!at) { const k = 'party_' + g.id + '_' + (s.month || new Date().toISOString().slice(0, 7)); at = +store.get(k); if (!at) { at = Date.now(); store.set(k, at) } }
-    return Date.now() - at < HOUR;
+    // 10 דקות מהרגע שהמסך הזה ראה שהיעד נעבר; מסך שנפתח יותר מחצי שעה אחרי המעבר (g.at) לא חוגג באיחור
+    const k = 'party_' + g.id + '_' + (s.month || new Date().toISOString().slice(0, 7)); let at = +store.get(k) || seen[k];
+    if (!at) { at = g.at && Date.now() - new Date(g.at) > STALE ? 1 : Date.now(); seen[k] = at; store.set(k, at) }
+    return Date.now() - at < LEN;
   }
 
   const CSS = `
