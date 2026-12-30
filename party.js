@@ -1,15 +1,16 @@
 /* חגיגת יעד הווליום (29.12, ספיר): כשהווליום עובר את היעד (ושוב ביעד הבונוס) — 10 דקות של זיקוקים, קופים רקדני בטן, שטרות, פעמונים וטראנס.
    stat.volume_goal_at / volume_bonus_at (הסקיל כותב) = מתי היעד נעבר. פעם אחת בחודש לכל יעד ולכל מסך.
-   תצוגה מקדימה: להוסיף ?party=1 לכתובת (3 דקות). */
+   תצוגה מקדימה (3 דקות): ?party=1 ליעד הרגיל, ?party=500 ליעד הבונוס.
+   סאונד: קבצים מרונדרים מראש בלולאה (trance.ogg ל-450, jingle.ogg ל-500) — בלי סינתזה חיה ובלי קפיצות. ב-500 מתנגן גם הקליפ מיוטיוב (YT) בנגן הרשמי, פעם בדקה, והג'ינגל יורד ועולה סביבו. */
 (() => {
-  const LEN = 600e3, STALE = 1800e3, T0 = Date.now(), DEMO = /[?&]party\b/.test(location.search), BPM = 138, BEAT = 60 / BPM;
+  const LEN = 600e3, STALE = 1800e3, T0 = Date.now(), DEMO = /[?&]party\b/.test(location.search), DEMO5 = /[?&]party=500\b/.test(location.search), YTID = 'JEzqoRCgD5Q', BPM = 138, BEAT = 60 / BPM;
   const store = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} } };
   const stat = () => { try { return S.stat || {} } catch (e) { return {} } };
   const seen = {};
   let box = null, raf = 0, mute = store.get('party_mute') === '1';
 
   // היעד הגבוה ביותר שנעבר: יעד רגיל (volume_goal_at) או יעד בונוס (volume_bonus_at). לכל אחד חגיגה של 10 דקות, פעם אחת בחודש
-  const goal = () => { const s = stat(), t = +s.volume_target, b = +s.volume_bonus, c = +s.volume_current; return b > t && c >= b ? { t: b, at: s.volume_bonus_at, id: 'b', bonus: true } : { t, at: s.volume_goal_at, id: 'g', bonus: false } };
+  const goal = () => { const s = stat(), t = +s.volume_target, b = +s.volume_bonus, c = +s.volume_current; return b > t && (c >= b || DEMO5 && Date.now() - T0 < 180e3) ? { t: b, at: s.volume_bonus_at, id: 'b', bonus: true } : { t, at: s.volume_goal_at, id: 'g', bonus: false } };
   function active() {
     const s = stat(), c = +s.volume_current, g = goal();
     if (!g.t || !c) return false;
@@ -42,6 +43,7 @@
 #party .cn{animation:pcn calc(var(--b)/2) ease-in-out infinite alternate;transform-origin:100px 190px}
 #party .tl{transform-origin:122px 205px;animation:ptl calc(var(--b)*2) ease-in-out infinite}
 #party button{position:absolute;z-index:5;right:1vw;top:1vw;border:0;border-radius:2vw;padding:.7vw 1.4vw;font:800 1.3vw inherit;font-family:inherit;color:#30104f;background:#ffd84a;cursor:pointer}
+#party .yt{position:absolute;z-index:4;left:50%;top:1.5vh;transform:translateX(-50%);width:max(18vw,320px);aspect-ratio:16/9;border-radius:1vw;overflow:hidden;box-shadow:0 0 2vw #ff9d00}#party .yt iframe{width:100%;height:100%;border:0;display:block}
 @keyframes pbeat{0%{transform:scale(1.07)}60%,100%{transform:scale(1)}}
 @keyframes pbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
 @keyframes phip{0%,100%{transform:translateX(-11px) rotate(8deg)}50%{transform:translateX(11px) rotate(-8deg)}}
@@ -79,11 +81,22 @@
     const note = document.createElement('canvas'); note.width = 150; note.height = 68; const n = note.getContext('2d');
     n.fillStyle = '#8fd19a'; n.fillRect(0, 0, 150, 68); n.strokeStyle = '#1d6b35'; n.lineWidth = 4; n.strokeRect(5, 5, 140, 58); n.fillStyle = '#d9f5dd'; n.beginPath(); n.ellipse(75, 34, 23, 23, 0, 0, 7); n.fill(); n.stroke();
     n.fillStyle = '#1d6b35'; n.textAlign = 'center'; n.textBaseline = 'middle'; n.font = '900 34px Arial'; n.fillText('$', 75, 36); n.font = '900 17px Arial'; n.fillText('100', 27, 18); n.fillText('100', 123, 51);
+    // וואוצ'רים צהובים של לקוחות שקנו שובר החודש (stat.vouchers = [[שם, סכום], …], מוצפן ב-s.json): עד 5,000$ רגיל, מעל 5,000$ גדול, 15,000$ ומעלה ענק
+    const VS = (stat().vouchers || []).slice().sort(() => Math.random() - .5), card = new Map();
+    const paint = ([nm, am]) => { const w = am >= 15000 ? 430 : am > 5000 ? 325 : 250, h = w * .47, c = document.createElement('canvas'), q = c.getContext('2d'), u = w / 320; c.width = w * 2; c.height = h * 2; q.scale(2, 2);
+      const G = q.createLinearGradient(0, 0, w, h); G.addColorStop(0, '#ffe94d'); G.addColorStop(.5, '#ffd000'); G.addColorStop(1, '#ffb800'); q.fillStyle = G; q.beginPath(); q.roundRect(2, 2, w - 4, h - 4, 12 * u); q.fill();
+      q.globalCompositeOperation = 'destination-out'; for (const x of [0, w]) { q.beginPath(); q.arc(x, h / 2, 13 * u, 0, 7); q.fill() } q.globalCompositeOperation = 'source-over';
+      q.strokeStyle = '#a86a00'; q.lineWidth = 2 * u; q.setLineDash([7 * u, 5 * u]); q.beginPath(); q.roundRect(17 * u, 9 * u, w - 34 * u, h - 18 * u, 7 * u); q.stroke();
+      q.textAlign = 'center'; q.textBaseline = 'middle'; const F = (t, y, z, col, dir) => { q.direction = dir; q.fillStyle = col; let p = z * u; do { q.font = `900 ${p}px Heebo, "Noto Sans Hebrew", Arial, sans-serif`; p -= 1 } while (q.measureText(t).width > w - 48 * u && p > 9); q.fillText(t, w / 2, y * h) };
+      F('VOUCHER', .235, 27, '#8a4b00', 'ltr'); F(nm, .5, 27, '#231500', 'rtl'); F('$' + Math.round(am).toLocaleString('en-US'), .775, 36, '#0a6b2d', 'ltr'); return c };
+    let vi = 0, lane = Math.random(); const nextV = o => { const v = VS[vi++ % VS.length]; if (!card.has(v)) card.set(v, paint(v)); o.c = card.get(v); return o };
+    const VN = Math.min(VS.length, 15), vs = Array.from({ length: VN }, (_, i) => nextV({ x: (i * .618) % 1, y: -.2 - i * 1.4 / VN, v: R(.085, .125), p: R(0, 7), w: R(.7, 1.4) }));
     const bills = Array.from({ length: 70 }, () => ({ x: Math.random(), y: R(-1, 1), v: R(.09, .2), a: R(0, 7), w: R(1, 3), s: R(.55, 1.05), p: R(0, 7) }));
     const frame = t => {
       raf = requestAnimationFrame(frame); const dt = Math.min((t - last) / 1000, .05); last = t; g.clearRect(0, 0, W, H);
       const k = W / 1920;
       for (const b of bills) { b.y += b.v * dt; if (b.y > 1.1) { b.y = -.12; b.x = Math.random() } b.p += b.w * dt; g.save(); g.translate(b.x * W + Math.sin(b.p) * 45 * k, b.y * H); g.rotate(Math.sin(b.p + b.a) * .7); g.scale(b.s * k, b.s * k * (.25 + .75 * Math.abs(Math.cos(b.p * 1.3)))); g.drawImage(note, -75, -34); g.restore() }
+      for (const b of vs) { b.y += b.v * dt; if (b.y > 1.2) { nextV(b); b.y = -.2; b.x = (lane = (lane + .382) % 1) } b.p += b.w * dt; g.save(); g.translate(b.c.width * k * .26 + b.x * (W - b.c.width * k * .52) + Math.sin(b.p) * 22 * k, b.y * H); g.rotate(Math.sin(b.p) * .13); g.scale(k, k); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.drawImage(b.c, -b.c.width / 4, -b.c.height / 4, b.c.width / 2, b.c.height / 2); g.restore() }
       if (t > next) { next = t + R(220, 600); rockets.push({ x: R(.06, .94) * W, y: H, ty: R(.06, .5) * H, h: R(0, 360) }) }
       rockets = rockets.filter(r => { r.y -= H * .95 * dt; g.fillStyle = `hsl(${r.h},100%,80%)`; g.fillRect(r.x - 2, r.y, 4, 16); if (r.y > r.ty) return true; const c = 70, V = R(.3, .5) * H; for (let i = 0; i < c && sparks.length < 900; i++) { const a = i / c * 6.283, v = V * R(.55, 1); sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, h: r.h + R(-25, 25) }) } return false });
       g.globalCompositeOperation = 'lighter';
@@ -94,60 +107,58 @@
     return () => { cancelAnimationFrame(raf); removeEventListener('resize', size) };
   }
 
-  /* ---------- מוזיקה: טראנס + פעמונים (סינתזה מקורית) ---------- */
-  function synth(ac) {
-    const out = ac.createDynamicsCompressor(), vol = ac.createGain(); vol.gain.value = .55; out.connect(vol); vol.connect(ac.destination);
-    const noise = ac.createBuffer(1, ac.sampleRate * .4, ac.sampleRate), nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const echo = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(); echo.delayTime.value = BEAT * .75; fb.gain.value = .42; wet.gain.value = .35; echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(out);
-    const duck = ac.createGain(); duck.connect(out);
-    const f = m => 440 * 2 ** ((m - 69) / 12);
-    const env = (t, a, d, dest) => { const g = ac.createGain(); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); g.connect(dest); return g };
-    const osc = (type, fr, t, d, dest, det = 0) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det; o.connect(dest); o.start(t); o.stop(t + d); return o };
-    const kick = t => { const g = env(t, .95, .28, out), o = osc('sine', 150, t, .3, g); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + .11); duck.gain.setValueAtTime(.3, t); duck.gain.linearRampToValueAtTime(1, t + BEAT * .8) };
-    const hiss = (t, a, d, hz, type) => { const s = ac.createBufferSource(), q = ac.createBiquadFilter(); s.buffer = noise; q.type = type; q.frequency.value = hz; s.connect(q); q.connect(env(t, a, d, out)); s.start(t); s.stop(t + d) };
-    const saw = (m, t, a, d, cut, send) => { const q = ac.createBiquadFilter(); q.type = 'lowpass'; q.Q.value = 5; q.frequency.setValueAtTime(cut, t); q.frequency.exponentialRampToValueAtTime(Math.max(cut * .25, 90), t + d); const g = env(t, a, d, duck); if (send) g.connect(echo); q.connect(g); osc('sawtooth', f(m), t, d, q, -9); osc('sawtooth', f(m), t, d, q, 9) };
-    const bellS = (m, t, a) => [[1, 1, 1.6], [2, .55, 1.1], [2.76, .4, .8], [5.4, .22, .45], [8.93, .1, .25]].forEach(([r, l, d]) => { const g = env(t, a * l, d, out); g.connect(echo); osc('sine', f(m) * r, t, d, g) });
-    const jingle = (t, a) => { bellS(100 + (Math.random() * 5 | 0), t, a); bellS(103, t + .03, a * .6) };
-    const pad = (ms, t, d) => { const q = ac.createBiquadFilter(), g = ac.createGain(); q.type = 'lowpass'; q.frequency.value = 1500; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.045, t + .3); g.gain.setValueAtTime(.045, t + d - .2); g.gain.linearRampToValueAtTime(.0001, t + d); q.connect(g); g.connect(duck); ms.forEach(m => { osc('sawtooth', f(m), t, d, q, -12); osc('sawtooth', f(m), t, d, q, 12) }) };
-    const CH = [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62]];   // Am F C G
-    const MEL = [[81, 0, 0, 84, 0, 0, 83, 0, 81, 0, 0, 76, 0, 0, 79, 0], [77, 0, 0, 81, 0, 0, 84, 0, 81, 0, 79, 0, 77, 0, 0, 0], [79, 0, 0, 84, 0, 0, 88, 0, 86, 0, 0, 84, 0, 0, 79, 0], [83, 0, 0, 86, 0, 0, 83, 0, 79, 0, 81, 0, 83, 0, 86, 0]];
-    // step = 1/16; מחזור 32 תיבות: פתיחה בפעמונים → מלא → ברייק → מלא
-    return (step, t) => {
-      const s = step % 16, bar = (step / 16 | 0) % 32, c = CH[bar % 4], brk = bar >= 16 && bar < 20, full = !brk, sweep = 700 + 3600 * (.5 - .5 * Math.cos(bar / 16 * Math.PI * 2));
-      if (full && s % 4 === 0) kick(t);
-      if (full && s % 4 !== 0) saw(c[0] - 12 + (s % 4 === 2 ? 12 : 0), t, .24, BEAT / 4, 900);
-      if (full && s % 8 === 4) hiss(t, .32, .16, 1700, 'bandpass');
-      if (s % 4 === 2) hiss(t, .16, .06, 8000, 'highpass');
-      if (brk && bar === 19) hiss(t, .05 + s * .014, .1, 1500 + s * 300, 'bandpass');
-      saw(c[1 + (s * 2 + (s >> 2)) % 3] + (s % 3 === 0 ? 24 : 12), t, .085, .17, sweep, true);
-      if (s === 0) pad(c.slice(1).map(m => m + 12), t, BEAT * 4);
-      const m = MEL[bar % 4][s]; if (m) bellS(m, t, brk ? .2 : .15);
-      if (s % 4 === 2) jingle(t, .035);
-    };
-  }
-  let ac = null, tick = 0;
-  function music() {
+  /* ---------- מוזיקה: לולאה מרונדרת מראש + קליפ יוטיוב ביעד הבונוס ---------- */
+  const EVERY = 60e3;                       // כל כמה זמן הקליפ חוזר
+  let ac = null, jg = null, yt = null, ytOk = false, clip = false, timers = [], run = 0;
+  const later = (f, ms) => { const r = run; timers.push(setTimeout(() => { if (r === run) f() }, ms)) };
+  const fade = (v, d) => { if (!jg) return; const g = jg.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + d) };
+  const LEVEL = .6;
+  function music(bonus) {
     if (ac) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    ac = new A(); const play = synth(ac); let step = 0, at = 0;
-    tick = setInterval(() => { if (!ac || ac.state !== 'running') { at = 0; return } if (!at || at < ac.currentTime - .5) at = ac.currentTime + .08; while (at < ac.currentTime + 1.3) { play(step++, at); at += BEAT / 4 } }, 200);
+    run++; const r = run; ac = new A(); jg = ac.createGain(); jg.gain.value = LEVEL; jg.connect(ac.destination);
+    fetch((bonus ? 'jingle.ogg' : 'trance.ogg') + '?v=1').then(x => x.arrayBuffer()).then(x => ac && r === run && ac.decodeAudioData(x)).then(buf => {
+      if (!buf || r !== run) return; const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = Math.min(buf.duration, bonus ? 30.72 : 32 * 4 * BEAT); s.connect(jg); s.start();
+    }).catch(() => {});
     if (mute) ac.suspend(); else ac.resume().catch(() => {});
-    ac.onstatechange = label; setTimeout(label, 300);
+    ac.onstatechange = label; later(label, 300);
+    if (bonus) tube();
   }
+  function tube() {
+    const r = run, make = () => {
+      if (r !== run || !box) return; const h = document.createElement('div'); h.className = 'yt'; h.innerHTML = '<div></div>'; box.appendChild(h);
+      yt = new YT.Player(h.firstChild, { width: '100%', height: '100%', videoId: YTID, playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: { onReady: () => { if (r !== run) return; ytOk = true; play() }, onError: () => { ytOk = false; h.remove(); endClip() }, onStateChange: e => { if (e.data === 0) endClip() } } });
+    };
+    if (window.YT && YT.Player) return make();
+    window.onYouTubeIframeAPIReady = make; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  }
+  // הקליפ מתחיל רק כשיש אישור סאונד (לחיצה אחת על הדף) והכפתור לא מושתק; אחרת מנסים שוב
+  function play() {
+    if (!ytOk || clip) return; if (mute || !ac || ac.state !== 'running') return later(play, 1000);
+    clip = true; const t0 = Date.now(); let on = false; yt.unMute(); yt.setVolume(100); yt.seekTo(0, true); yt.playVideo();
+    const w = () => { if (!clip) return; const d = yt.getDuration() || 0, c = yt.getCurrentTime() || 0, st = yt.getPlayerState();
+      if (!on && st === 1 && c > 0) { on = true; fade(.0001, .35) }
+      if (on && d && c > d - .45) { yt.pauseVideo(); return endClip() }
+      if (!on && Date.now() - t0 > 40e3) return endClip();
+      later(w, 60) }; w();
+  }
+  function endClip() { if (!clip) return; clip = false; fade(LEVEL, .4); later(play, EVERY) }
   function label() { const b = box && box.querySelector('button'); if (b) b.textContent = ac && ac.state === 'running' ? '🔊 השתק' : '🔇 לחצו להפעלת המוזיקה' }
-  const wake = e => { if (!ac) return; if (e.type === 'click' && e.target.closest && e.target.closest('#party button')) { mute = ac.state === 'running'; store.set('party_mute', mute ? '1' : '0'); mute ? ac.suspend() : ac.resume(); return } if (!mute) ac.resume().catch(() => {}) };
+  const wake = e => { if (!ac) return; if (e.type === 'click' && e.target.closest && e.target.closest('#party button')) { mute = ac.state === 'running'; store.set('party_mute', mute ? '1' : '0'); if (mute) { ac.suspend(); if (ytOk) yt.pauseVideo(); if (clip) endClip() } else ac.resume(); return } if (!mute) ac.resume().catch(() => {}) };
 
   let stopStage = null;
+  let kind = '';
   function start() {
+    kind = goal().id;
     const st = document.createElement('style'); st.textContent = CSS; box = document.createElement('div'); box.id = 'party';
     box.innerHTML = `<canvas></canvas><div class="pv"><div class="h"></div><div class="n"></div><div class="s"></div></div>${POS.map(([l, b, w], i) => `<div class="mk${i % 2 ? ' f' : ''}" style="left:${l}vw;bottom:${b}vh;width:${w}vw;--d:${-(i % 4) * BEAT / 2}s">${monkey(COL[i % 6], FUR[i % 3])}</div>`).join('')}<button type="button"></button>`;
     box.prepend(st); document.body.appendChild(box); stopStage = stage(box.querySelector('canvas'));
-    document.addEventListener('click', wake); document.addEventListener('keydown', wake); music(); label();
+    document.addEventListener('click', wake); document.addEventListener('keydown', wake); music(kind === 'b'); label();
   }
-  function stop() { stopStage && stopStage(); box.remove(); box = null; clearInterval(tick); if (ac) { ac.close(); ac = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake) }
+  function stop() { stopStage && stopStage(); run++; timers.forEach(clearTimeout); timers = []; try { yt && yt.destroy() } catch (e) {} yt = null; ytOk = clip = false; box.remove(); box = null; if (ac) { ac.close(); ac = jg = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake) }
   function text() {
-    const s = stat(), g = goal(), c = +s.volume_current, t = g.t, q = k => box.querySelector('.pv ' + k), f = x => '$' + Math.round(x).toLocaleString('en-US');
-    const T = [c < t ? '🎉 תצוגה מקדימה 🎉' : g.bonus ? '⭐ עברנו את יעד הבונוס! ⭐' : '🎉 עברנו את יעד הווליום! 🎉', f(c), !g.bonus && c >= t && +s.volume_bonus > t ? `היעד הבא: יעד בונוס ${f(+s.volume_bonus)}` : `${(c / t * 100).toFixed(1)}% מהיעד · ${f(t)}`]; ['.h', '.n', '.s'].forEach((k, i) => { if (q(k).textContent !== T[i]) q(k).textContent = T[i] });
+    const s = stat(), g = goal(), t = g.t, prev = DEMO && +s.volume_current < t, c = prev && g.bonus ? t : +s.volume_current, q = k => box.querySelector('.pv ' + k), f = x => '$' + Math.round(x).toLocaleString('en-US');
+    const T = [prev ? '🎉 תצוגה מקדימה 🎉' : g.bonus ? '⭐ עברנו את יעד הבונוס! ⭐' : '🎉 עברנו את יעד הווליום! 🎉', f(c), !g.bonus && c >= t && +s.volume_bonus > t ? `היעד הבא: יעד בונוס ${f(+s.volume_bonus)}` : `${(c / t * 100).toFixed(1)}% מהיעד · ${f(t)}`]; ['.h', '.n', '.s'].forEach((k, i) => { if (q(k).textContent !== T[i]) q(k).textContent = T[i] });
   }
-  const check = () => { const on = active(); if (on && !box) start(); if (!on && box) stop(); if (box) text() };
-  setInterval(check, 3000); window.__party = { synth, check, BEAT };
+  const check = () => { const on = active(); if (box && (!on || goal().id !== kind)) stop(); if (on && !box) start(); if (box) text() };
+  setInterval(check, 3000); window.__party = { check, BEAT, dbg: () => ({ kind, clip, ytOk, gain: jg && jg.gain.value, ac: ac && ac.state }) };
 })();
