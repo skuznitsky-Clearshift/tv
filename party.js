@@ -7,7 +7,7 @@
   const store = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} } };
   const stat = () => { try { return S.stat || {} } catch (e) { return {} } };
   const seen = {};
-  let box = null, raf = 0, mute = store.get('party_mute') === '1';
+  let box = null, raf = 0, mute = false;
 
   // היעד הגבוה ביותר שנעבר: יעד רגיל (volume_goal_at) או יעד בונוס (volume_bonus_at). לכל אחד חגיגה של 10 דקות, פעם אחת בחודש
   const goal = () => { const s = stat(), t = +s.volume_target, b = +s.volume_bonus, c = +s.volume_current; return b > t && (c >= b || DEMO5 && Date.now() - T0 < 180e3) ? { t: b, at: s.volume_bonus_at, id: 'b', bonus: true } : { t, at: s.volume_goal_at, id: 'g', bonus: false } };
@@ -114,6 +114,8 @@
   const fade = (v, d) => { if (!jg) return; const g = jg.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + d) };
   const LEVEL = .6;
   function music(bonus) {
+    // השתקה תקפה רק לחגיגה הנוכחית: כל חגיגה חדשה וכל תצוגה מקדימה מתחילות עם צליל
+    mute = !DEMO && Date.now() - (+store.get('party_mute') || 0) < LEN;
     if (ac) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     run++; const r = run; ac = new A(); jg = ac.createGain(); jg.gain.value = LEVEL; jg.connect(ac.destination);
     fetch((bonus ? 'jingle.ogg' : 'trance.ogg') + '?v=1').then(x => x.arrayBuffer()).then(x => ac && r === run && ac.decodeAudioData(x)).then(buf => {
@@ -143,7 +145,7 @@
   }
   function endClip() { if (!clip) return; clip = false; fade(LEVEL, .4); later(play, EVERY) }
   function label() { const b = box && box.querySelector('button'); if (b) b.textContent = ac && ac.state === 'running' ? '🔊 השתק' : '🔇 לחצו להפעלת המוזיקה' }
-  const wake = e => { if (!ac) return; if (e.type === 'click' && e.target.closest && e.target.closest('#party button')) { mute = ac.state === 'running'; store.set('party_mute', mute ? '1' : '0'); if (mute) { ac.suspend(); if (ytOk) yt.pauseVideo(); if (clip) endClip() } else ac.resume(); return } if (!mute) ac.resume().catch(() => {}) };
+  const wake = e => { if (!ac) return; if (e.type === 'click' && e.target.closest && e.target.closest('#party button')) { mute = ac.state === 'running'; store.set('party_mute', mute ? Date.now() : 0); if (mute) { ac.suspend(); if (ytOk) yt.pauseVideo(); if (clip) endClip() } else ac.resume(); return } if (!mute) ac.resume().catch(() => {}) };
 
   /* ---------- הרקדן עם הפונפונים (חגיגת הבונוס): guy.bin = webp של 70 פריימים, מוצפן במפתח הצפייה (VKEY) ---------- */
   const CLIP = [[0, 45, 8], [45, 25, 4]], GB = 60 / 125;   // [פריים ראשון, כמה, אורך סיבוב בפעימות]
