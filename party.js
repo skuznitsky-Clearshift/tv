@@ -1,4 +1,4 @@
-/* חגיגת יעד הווליום (29.12, ספיר): כשהווליום עובר את היעד (ושוב ביעד הבונוס) — 10 דקות של זיקוקים, קופים רקדני בטן, שטרות, פעמונים וטראנס.
+/* חגיגת יעד הווליום (29.12, ספיר): כשהווליום עובר את היעד (ושוב ביעד הבונוס) — 10 דקות של זיקוקים, קופים רקדני בטן (ובבונוס: הבחור עם הפונפונים), שטרות, פעמונים וטראנס.
    stat.volume_goal_at / volume_bonus_at (הסקיל כותב) = מתי היעד נעבר. פעם אחת בחודש לכל יעד ולכל מסך.
    תצוגה מקדימה (3 דקות): ?party=1 ליעד הרגיל, ?party=500 ליעד הבונוס.
    סאונד: קבצים מרונדרים מראש בלולאה (trance.ogg ל-450, jingle.ogg ל-500) — בלי סינתזה חיה ובלי קפיצות. ב-500 מתנגן גם הקליפ מיוטיוב (YT) בנגן הרשמי, פעם בדקה, והג'ינגל יורד ועולה סביבו. */
@@ -29,7 +29,7 @@
 #party .pv .h{font-size:3.4vw;font-weight:900;color:#ffe27a;text-shadow:0 0 1.4vw #ff7a00}
 #party .pv .n{direction:ltr;font-size:8.6vw;line-height:1.1;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#ffd84a;text-shadow:0 .25vw 0 #a35a00,0 0 2.6vw #ff9d00;animation:pbeat var(--b) ease-out infinite}
 #party .pv .s{font-size:2.3vw;font-weight:800;text-shadow:0 .1vw .6vw #000}
-#party .mk{position:absolute;z-index:2}
+#party .mk{position:absolute;z-index:2}#party canvas.gy{z-index:2;pointer-events:none}
 #party .mk.f{scale:-1 1}
 #party .mk svg{display:block;width:100%;overflow:visible;animation:pbob var(--b) ease-in-out infinite;animation-delay:var(--d)}
 #party .mk g[class]{transform-box:view-box}
@@ -145,14 +145,33 @@
   function label() { const b = box && box.querySelector('button'); if (b) b.textContent = ac && ac.state === 'running' ? '🔊 השתק' : '🔇 לחצו להפעלת המוזיקה' }
   const wake = e => { if (!ac) return; if (e.type === 'click' && e.target.closest && e.target.closest('#party button')) { mute = ac.state === 'running'; store.set('party_mute', mute ? '1' : '0'); if (mute) { ac.suspend(); if (ytOk) yt.pauseVideo(); if (clip) endClip() } else ac.resume(); return } if (!mute) ac.resume().catch(() => {}) };
 
+  /* ---------- הרקדן עם הפונפונים (חגיגת הבונוס): guy.bin = webp של 70 פריימים, מוצפן במפתח הצפייה (VKEY) ---------- */
+  const CLIP = [[0, 45, 8], [45, 25, 4]], GB = 60 / 125;   // [פריים ראשון, כמה, אורך סיבוב בפעימות]
+  // [שמאל vw, תחתית vh, רוחב תא vw, קליפ, פאזה, היפוך]
+  const GP = [[27, 73, 8.2, 1, 1, 0], [64.8, 73, 8.2, 1, 3, 1], [10.5, 63, 9.4, 0, 2, 0], [80.1, 63, 9.4, 0, 6, 1], [1, 36, 11, 1, 0, 1], [88, 36, 11, 1, 2, 0], [13.5, -3, 14.5, 0, 4, 1], [72, -3, 14.5, 0, 0, 0], [28.5, -5, 14.5, 1, 2, 0], [57, -5, 14.5, 1, 0, 1], [.2, -3, 14, 0, 0, 0], [85.8, -3, 14, 0, 4, 1], [42.3, -6, 15.5, 0, 2, 0]];
+  let guyImg = null;
+  async function loadGuy() {
+    if (guyImg) return guyImg; const b = await (await fetch('guy.bin?v=1')).arrayBuffer();
+    const w = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, VKEY, b.slice(12)); return guyImg = await createImageBitmap(new Blob([w], { type: 'image/webp' }));
+  }
+  function dance(img, host) {
+    const cv = document.createElement('canvas'); cv.className = 'gy'; host.appendChild(cv); const g = cv.getContext('2d'), t0 = performance.now();
+    const f = now => { if (!cv.isConnected) return; requestAnimationFrame(f); if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight } const W = cv.width, H = cv.height, bt = (now - t0) / 1000 / GB; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
+      for (const [l, b, w, k, ph, fl] of GP) { const [o, n, per] = CLIP[k], u = (bt + ph) % per / per * 2, i = o + Math.round((u < 1 ? u : 2 - u) * (n - 1)), ww = w * W / 100, hh = ww * 520 / 304, x = l * W / 100, y = H - b * H / 100 - hh - Math.abs(Math.sin((bt + ph) * Math.PI)) * hh * .022;
+        g.save(); if (fl) { g.translate(x + ww, y); g.scale(-1, 1) } else g.translate(x, y); g.drawImage(img, i % 10 * 304, (i / 10 | 0) * 520, 304, 520, 0, 0, ww, hh); g.restore() } };
+    requestAnimationFrame(f);
+  }
+  const monkeys = () => POS.map(([l, b, w], i) => `<div class="mk${i % 2 ? ' f' : ''}" style="left:${l}vw;bottom:${b}vh;width:${w}vw;--d:${-(i % 4) * BEAT / 2}s">${monkey(COL[i % 6], FUR[i % 3])}</div>`).join('');
+
   let stopStage = null;
   let kind = '';
   function start() {
     kind = goal().id;
     const st = document.createElement('style'); st.textContent = CSS; box = document.createElement('div'); box.id = 'party';
-    box.innerHTML = `<canvas></canvas><div class="pv"><div class="h"></div><div class="n"></div><div class="s"></div></div>${POS.map(([l, b, w], i) => `<div class="mk${i % 2 ? ' f' : ''}" style="left:${l}vw;bottom:${b}vh;width:${w}vw;--d:${-(i % 4) * BEAT / 2}s">${monkey(COL[i % 6], FUR[i % 3])}</div>`).join('')}<button type="button"></button>`;
+    box.innerHTML = `<canvas></canvas><div class="pv"><div class="h"></div><div class="n"></div><div class="s"></div></div>${kind === 'b' ? '' : monkeys()}<button type="button"></button>`;
     box.prepend(st); document.body.appendChild(box); stopStage = stage(box.querySelector('canvas'));
     document.addEventListener('click', wake); document.addEventListener('keydown', wake); music(kind === 'b'); label();
+    if (kind === 'b') { const h = box; h.style.setProperty('--b', GB + 's'); loadGuy().then(i => h === box && dance(i, h)).catch(() => h === box && h.insertAdjacentHTML('beforeend', monkeys())) }
   }
   function stop() { stopStage && stopStage(); run++; timers.forEach(clearTimeout); timers = []; try { yt && yt.destroy() } catch (e) {} yt = null; ytOk = clip = false; box.remove(); box = null; if (ac) { ac.close(); ac = jg = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake) }
   function text() {
