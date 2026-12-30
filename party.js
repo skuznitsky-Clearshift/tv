@@ -163,6 +163,17 @@
   }
   const monkeys = () => POS.map(([l, b, w], i) => `<div class="mk${i % 2 ? ' f' : ''}" style="left:${l}vw;bottom:${b}vh;width:${w}vw;--d:${-(i % 4) * BEAT / 2}s">${monkey(COL[i % 6], FUR[i % 3])}</div>`).join('');
 
+  /* ---------- עדכון עצמי: אם באתר יש גרסה אחרת מזו שנטענה (הדפדפן הגיש עותק ישן) — טוענים מחדש, פעם אחת לכל גרסה ---------- */
+  const MINE = ((document.currentScript || {}).src || '').split('?v=')[1];
+  async function fresh() {
+    try {
+      const v = ((await (await fetch(location.pathname, { cache: 'reload' })).text()).match(/party\.js\?v=(\d+)/) || [])[1];
+      if (!MINE || !v || v === MINE || box && !DEMO || sessionStorage.getItem('pv') === v) return;
+      sessionStorage.setItem('pv', v); const u = new URL(location.href); u.searchParams.set('r', v); location.replace(u);
+    } catch (e) { }
+  }
+  fresh(); setInterval(fresh, 600e3);
+
   let stopStage = null;
   let kind = '';
   function start() {
