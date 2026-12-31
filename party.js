@@ -15,6 +15,8 @@
     const s = stat(), c = +s.volume_current, g = goal();
     if (!g.t || !c) return false;
     if (DEMO && Date.now() - T0 < 180e3) return true;
+    // מתחת ליעד הבונוס — מוחקים סימון חגיגה קודם (חגיגה ידנית שבוטלה), כדי שהאמיתית תוצג
+    if (c < +s.volume_bonus) { const kb = 'party_b_' + (s.month || new Date().toISOString().slice(0, 7)); delete seen[kb]; if (store.get(kb)) store.set(kb, '') }
     if (c < g.t) return false;
     // 10 דקות מהרגע שהמסך הזה ראה שהיעד נעבר; מסך שנפתח יותר מחצי שעה אחרי המעבר (g.at) לא חוגג באיחור
     const k = 'party_' + g.id + '_' + (s.month || new Date().toISOString().slice(0, 7)); let at = +store.get(k) || seen[k];
