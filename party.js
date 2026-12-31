@@ -152,7 +152,7 @@
       document.head.appendChild(st); rd = document.createElement('div'); rd.id = 'radio'; rd.innerHTML = '<div class="v"><div></div></div><button type="button"></button>'; document.body.appendChild(rd);
       rd.querySelector('button').onclick = () => { if (rOn() && rd.classList.contains('ask')) { tried = Date.now(); rp && rOk && rp.playVideo(); return } store.set('radio', rOn() ? '0' : '1'); if (!rOn()) rKill(); radio() };
     }
-    rd.classList.toggle('on', rOn()); place(); if (rOn() && rp && !rOk && Date.now() - tried > 60e3) rKill(); if (rOn() && !rp) rStart(); rLabel();
+    rd.classList.toggle('on', rOn()); place(); if (rOn() && rp && !rOk && Date.now() - tried > 60e3) rKill(); if (rOn() && !rp && !box) rStart(); rLabel();
   }
   // בין סוף העמודות "בעבודה"/"בתור" לכרטיס הווליום; אם אין שם מקום — בפינה השמאלית התחתונה
   function place() {
@@ -163,17 +163,18 @@
   }
   function rStart() {
     rp = {}; tried = Date.now(); const p = rPos();
-    api(() => { if (!rOn()) return; rp = new YT.Player(rd.querySelector('.v > div'), { width: '100%', height: '100%', playerVars: { listType: 'playlist', list: rId(), index: p.i, start: Math.floor(p.t), playsinline: 1, rel: 0, controls: 1, autoplay: box ? 0 : 1 }, events: { onReady: () => { rOk = true; try { rp.setLoop(true) } catch (e) {} if (!box) rp.playVideo(); else held = true }, onError: () => setTimeout(() => { try { rp.nextVideo() } catch (e) {} }, 1500), onStateChange: rLabel } }) });
+    const me = rp; api(() => { if (!rOn() || box || rp !== me) return; rp = new YT.Player(rd.querySelector('.v > div'), { width: '100%', height: '100%', playerVars: { listType: 'playlist', list: rId(), index: p.i, start: Math.floor(p.t), playsinline: 1, rel: 0, controls: 1, autoplay: 1 }, events: { onReady: () => { rOk = true; try { rp.setLoop(true) } catch (e) {} rp.playVideo() }, onError: () => setTimeout(() => { try { rp.nextVideo() } catch (e) {} }, 1500), onStateChange: rLabel } }) });
   }
-  function rKill() { rSave(); try { rp && rp.destroy && rp.destroy() } catch (e) {} rp = null; rOk = held = false; rd.querySelector('.v').innerHTML = '<div></div>' }
+  function rKill(h) { rSave(); try { rp && rp.destroy && rp.destroy() } catch (e) {} rp = null; rOk = false; held = !!h; rd.querySelector('.v').innerHTML = '<div></div>' }
   function rSave() { if (!rOk) return; try { const i = rp.getPlaylistIndex(), t = rp.getCurrentTime(); if (i >= 0) store.set('radio_pos', JSON.stringify({ l: rId(), i, t: t || 0 })) } catch (e) {} }
   // כרום חסם ניגון אוטומטי (עוד לא לחצו על הדף) → הכפתור מהבהב
   function rLabel() {
-    if (!rd) return; let s = -1; try { s = rOk ? rp.getPlayerState() : -1 } catch (e) {} const ask = rOn() && rOk && !box && s !== 1 && s !== 3 && s !== 2 && s !== 0 && Date.now() - tried > 6000;
+    if (!rd) return; let s = -1; try { s = rOk ? rp.getPlayerState() : -1 } catch (e) {} const ua = navigator.userActivation, ask = rOn() && rOk && !box && (s === -1 || s === 5) && !(ua && ua.hasBeenActive) && Date.now() - tried > 6000;
     rd.classList.toggle('ask', ask); rd.querySelector('button').textContent = ask ? '▶ לחצו כאן להפעלת המוזיקה' : rOn() ? '🔊 כיבוי המוזיקה' : '🎵 הפעלת מוזיקה';
   }
-  const rHold = () => { rSave(); try { if (rOk && [1, 3].includes(rp.getPlayerState())) { rp.pauseVideo(); held = true } } catch (e) {} };
-  const rBack = () => { if (held && rOk) { held = false; try { rp.playVideo() } catch (e) {} } };
+  // בחגיגה הנגן נהרס לגמרי (בזמן פרסומת pauseVideo לא מובטח) ונבנה מחדש אחריה מאותו מקום
+  const rHold = () => { held = !!rp; if (rp) rKill(true) };
+  const rBack = () => { held = false; radio() };
   setInterval(() => { try { radio(); if (!box) rSave() } catch (e) {} }, 3000); addEventListener('resize', () => rd && place());
   // הקליפ מתחיל רק כשיש אישור סאונד (לחיצה אחת על הדף) והכפתור לא מושתק; אחרת מנסים שוב
   function play() {
