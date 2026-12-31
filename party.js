@@ -130,9 +130,51 @@
       if (r !== run || !box) return; const h = document.createElement('div'); h.className = 'yt'; h.innerHTML = '<div></div>'; box.appendChild(h);
       yt = new YT.Player(h.firstChild, { width: '100%', height: '100%', videoId: YTID, playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: { onReady: () => { if (r !== run) return; ytOk = true; play() }, onError: () => { ytOk = false; h.remove(); endClip() }, onStateChange: e => { if (e.data === 0) endClip() } } });
     };
-    if (window.YT && YT.Player) return make();
-    window.onYouTubeIframeAPIReady = make; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+    api(make);
   }
+  // טעינת ה-API של יוטיוב פעם אחת, משותפת למסיבה ולרדיו
+  const apiQ = [];
+  function api(cb) {
+    if (window.YT && YT.Player) return cb(); apiQ.push(cb); if (apiQ.length > 1) return;
+    window.onYouTubeIframeAPIReady = () => apiQ.splice(0).forEach(f => f()); const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { apiQ.length = 0; s.remove() }; document.head.appendChild(s);
+  }
+
+  /* ---------- רדיו למסך הרגיל: פלייליסט יוטיוב מעל כרטיס הווליום (בקשת ספיר 31.12) ----------
+     נדלק רק בלחיצה, ונזכר לכל מכשיר, כדי שלא יתנגן אצל כל מי שפותח את הלוח. נעצר בחגיגה וממשיך אחריה מאותו מקום. stat.playlist מחליף את ברירת המחדל. */
+  const LIST = 'PL1x1s1haryjXbhCySrwn4X8ZCoMMhcgMr';
+  let rd = null, rp = null, rOk = false, held = false, tried = 0;
+  const rOn = () => store.get('radio') === '1', rId = () => stat().playlist || LIST;
+  const rPos = () => { try { const p = JSON.parse(store.get('radio_pos')); return p && p.l === rId() ? p : { i: 0, t: 0 } } catch (e) { return { i: 0, t: 0 } } };
+  function radio() {
+    if (document.body.dataset.mode !== 'view' || !stat().volume_current) return;
+    if (!rd) {
+      const st = document.createElement('style'); st.textContent = '#radio{position:fixed;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px}#radio .v{width:100%;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 2px 10px #0002}#radio .v iframe{display:block;width:100%;height:100%}#radio:not(.on) .v{display:none}#radio button{border:0;border-radius:99px;padding:5px 16px;font:600 14px/1.4 inherit;font-family:inherit;background:#fff;color:#1b6f9b;box-shadow:0 1px 5px #0002;cursor:pointer;opacity:.85}#radio.ask button{background:#ffd84d;color:#222;opacity:1;animation:rq 1.2s ease-in-out infinite alternate}@keyframes rq{to{transform:scale(1.07)}}';
+      document.head.appendChild(st); rd = document.createElement('div'); rd.id = 'radio'; rd.innerHTML = '<div class="v"><div></div></div><button type="button"></button>'; document.body.appendChild(rd);
+      rd.querySelector('button').onclick = () => { if (rOn() && rd.classList.contains('ask')) { tried = Date.now(); rp && rOk && rp.playVideo(); return } store.set('radio', rOn() ? '0' : '1'); if (!rOn()) rKill(); radio() };
+    }
+    rd.classList.toggle('on', rOn()); place(); if (rOn() && rp && !rOk && Date.now() - tried > 60e3) rKill(); if (rOn() && !rp) rStart(); rLabel();
+  }
+  // בין סוף העמודות "בעבודה"/"בתור" לכרטיס הווליום; אם אין שם מקום — בפינה השמאלית התחתונה
+  function place() {
+    const v = document.getElementById('vol'), c = [...document.querySelectorAll('#grid > section')].slice(1, 3); if (!v) return;
+    const r = v.getBoundingClientRect(), top = Math.max(0, ...c.map(x => x.getBoundingClientRect().bottom)) + 12, b = 40, room = r.top - top - b - 8; let w = r.width, h = Math.min(w * 9 / 16, room), x = r.left, y = r.top - 8;
+    if (rOn() && h < 200 || !rOn() && room < 0) { w = 356; h = 200; x = 24; y = innerHeight - 70 }
+    rd.style.cssText = `left:${x}px;width:${w}px;bottom:${innerHeight - y}px`; rd.firstChild.style.height = h + 'px';
+  }
+  function rStart() {
+    rp = {}; tried = Date.now(); const p = rPos();
+    api(() => { if (!rOn()) return; rp = new YT.Player(rd.querySelector('.v > div'), { width: '100%', height: '100%', playerVars: { listType: 'playlist', list: rId(), index: p.i, start: Math.floor(p.t), playsinline: 1, rel: 0, controls: 1, autoplay: box ? 0 : 1 }, events: { onReady: () => { rOk = true; try { rp.setLoop(true) } catch (e) {} if (!box) rp.playVideo(); else held = true }, onError: () => setTimeout(() => { try { rp.nextVideo() } catch (e) {} }, 1500), onStateChange: rLabel } }) });
+  }
+  function rKill() { rSave(); try { rp && rp.destroy && rp.destroy() } catch (e) {} rp = null; rOk = held = false; rd.querySelector('.v').innerHTML = '<div></div>' }
+  function rSave() { if (!rOk) return; try { const i = rp.getPlaylistIndex(), t = rp.getCurrentTime(); if (i >= 0) store.set('radio_pos', JSON.stringify({ l: rId(), i, t: t || 0 })) } catch (e) {} }
+  // כרום חסם ניגון אוטומטי (עוד לא לחצו על הדף) → הכפתור מהבהב
+  function rLabel() {
+    if (!rd) return; let s = -1; try { s = rOk ? rp.getPlayerState() : -1 } catch (e) {} const ask = rOn() && rOk && !box && s !== 1 && s !== 3 && s !== 2 && s !== 0 && Date.now() - tried > 6000;
+    rd.classList.toggle('ask', ask); rd.querySelector('button').textContent = ask ? '▶ לחצו כאן להפעלת המוזיקה' : rOn() ? '🔊 כיבוי המוזיקה' : '🎵 הפעלת מוזיקה';
+  }
+  const rHold = () => { rSave(); try { if (rOk && [1, 3].includes(rp.getPlayerState())) { rp.pauseVideo(); held = true } } catch (e) {} };
+  const rBack = () => { if (held && rOk) { held = false; try { rp.playVideo() } catch (e) {} } };
+  setInterval(() => { try { radio(); if (!box) rSave() } catch (e) {} }, 3000); addEventListener('resize', () => rd && place());
   // הקליפ מתחיל רק כשיש אישור סאונד (לחיצה אחת על הדף) והכפתור לא מושתק; אחרת מנסים שוב
   function play() {
     if (!ytOk || clip) return; if (mute || !ac || ac.state !== 'running') return later(play, 1000);
@@ -183,14 +225,14 @@
     const st = document.createElement('style'); st.textContent = CSS; box = document.createElement('div'); box.id = 'party';
     box.innerHTML = `<canvas></canvas><div class="pv"><div class="h"></div><div class="n"></div><div class="s"></div></div>${kind === 'b' ? '' : monkeys()}<button type="button"></button>`;
     box.prepend(st); document.body.appendChild(box); stopStage = stage(box.querySelector('canvas'));
-    document.addEventListener('click', wake); document.addEventListener('keydown', wake); music(kind === 'b'); label();
+    document.addEventListener('click', wake); document.addEventListener('keydown', wake); rHold(); music(kind === 'b'); label();
     if (kind === 'b') { const h = box; h.style.setProperty('--b', GB + 's'); loadGuy().then(i => h === box && dance(i, h)).catch(() => h === box && h.insertAdjacentHTML('beforeend', monkeys())) }
   }
-  function stop() { stopStage && stopStage(); run++; timers.forEach(clearTimeout); timers = []; try { yt && yt.destroy() } catch (e) {} yt = null; ytOk = clip = false; box.remove(); box = null; if (ac) { ac.close(); ac = jg = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake) }
+  function stop() { stopStage && stopStage(); run++; timers.forEach(clearTimeout); timers = []; try { yt && yt.destroy() } catch (e) {} yt = null; ytOk = clip = false; box.remove(); box = null; if (ac) { ac.close(); ac = jg = null } document.removeEventListener('click', wake); document.removeEventListener('keydown', wake); rBack() }
   function text() {
     const s = stat(), g = goal(), t = g.t, prev = DEMO && +s.volume_current < t, c = prev && g.bonus ? t : +s.volume_current, q = k => box.querySelector('.pv ' + k), f = x => '$' + Math.round(x).toLocaleString('en-US');
     const T = [prev ? '🎉 תצוגה מקדימה 🎉' : g.bonus ? '⭐ עברנו את יעד הבונוס! ⭐' : '🎉 עברנו את יעד הווליום! 🎉', f(c), !g.bonus && c >= t && +s.volume_bonus > t ? `היעד הבא: יעד בונוס ${f(+s.volume_bonus)}` : `${(c / t * 100).toFixed(1)}% מהיעד · ${f(t)}`]; ['.h', '.n', '.s'].forEach((k, i) => { if (q(k).textContent !== T[i]) q(k).textContent = T[i] });
   }
   const check = () => { const on = active(); if (box && (!on || goal().id !== kind)) stop(); if (on && !box) start(); if (box) text() };
-  setInterval(check, 3000); window.__party = { check, BEAT, dbg: () => ({ kind, clip, ytOk, gain: jg && jg.gain.value, ac: ac && ac.state }) };
+  setInterval(check, 3000); window.__party = { check, BEAT, dbg: () => ({ kind, clip, ytOk, gain: jg && jg.gain.value, ac: ac && ac.state, radio: rOn() ? (rOk ? rp.getPlayerState() : 'loading') : 'off', held }) };
 })();
